@@ -1,23 +1,12 @@
-# SDD-Agent-WorkflowEngine 技术设计
+# SDD-Agent-Harness 技术设计
 
 ## 技术定位
 
-本项目是 VS Code 本地 SDD Agent 运行时。
+SDD-Agent-Harness 是 VS Code 本地多 Agent 工作流编排运行时。
 
-系统读取 `.sdd` 文档和节点配置，按固定工作流调度多个 Agent，在本地工作区完成设计、实现、审查、测试和文档回写。
+系统读取 Spec 文档、节点配置、Skill、知识库和工作区事实，按 Pipeline 编排多个 Agent。每个节点经过依赖解析、上下文构建、模型选择、Agent 执行、检测限制、证据采集、门禁决策和路由处理。
 
-## 技术架构
-
-| 层 | 技术 | 职责 |
-|---|---|---|
-| VS Code 插件 | TypeScript | 插件入口、命令、配置、Webview、本地进程管理 |
-| SDD 运行控制台 | React | 固定流程运行台、节点状态、日志、Git diff、报告 |
-| Agent 运行时 | Python + LangGraph | 固定工作流、Agent 调度、重试、回退、检查点 |
-| AI / RAG | OpenAI SDK + LangChain | 模型调用、向量嵌入、文档检索、结构化输出 |
-| 本地执行器 | Go | 文件读写、项目搜索、Git diff、命令执行、权限控制 |
-| 存储 | SQLite + 文件系统 | 运行状态、RAG 元数据、约束包、门禁结果、文档产物 |
-
-## 系统模块
+## 架构
 
 ```mermaid
 ---
@@ -29,122 +18,175 @@ config:
     lineColor: "#64748b"
 ---
 flowchart LR
-  A[VS Code 插件] --> B[SDD 运行控制台]
-  A --> C[Agent 运行时]
-  C --> D[工作流运行器]
-  C --> E[Agent 注册表]
-  C --> F[上下文引擎]
-  C --> G[门禁引擎]
-  C --> H[RAG 服务]
-  C --> I[Skill 解析器]
-  C --> J[产物写入器]
-  C --> K[本地执行器]
-  K --> L[工作区]
-  K --> M[Git]
-  K --> N[Terminal]
-  C --> O[SQLite]
-  C --> P[.sdd Artifacts]
-  C --> Q[OpenAI API]
+  A[VS Code Extension] --> B[Run Console]
+  A --> C[Workflow Runtime]
+  C --> D[WorkflowOrchestrator]
+  C --> E[DependencyResolver]
+  C --> F[ContextBuilder]
+  C --> G[ModelRouter]
+  C --> H[AgentExecutor]
+  C --> I[HarnessRunner]
+  I --> J[CheckRegistry]
+  I --> K[EvidenceStore]
+  I --> L[GateEngine]
+  C --> M[LocalExecutor]
+  M --> N[Workspace]
+  M --> O[Git]
+  M --> P[Terminal]
+  C --> Q[SQLite]
+  C --> R[.sdd Artifacts]
+  G --> S[OpenAI API]
 
   classDef ide fill:#dbeafe,stroke:#2563eb,color:#172033
   classDef runtime fill:#dcfce7,stroke:#16a34a,color:#172033
+  classDef harness fill:#e0f2fe,stroke:#0284c7,color:#172033
   classDef exec fill:#fef3c7,stroke:#d97706,color:#172033
   classDef data fill:#ede9fe,stroke:#7c3aed,color:#172033
   classDef external fill:#fce7f3,stroke:#db2777,color:#172033
 
   class A,B ide
-  class C,D,E,F,G,H,I,J runtime
-  class K,L,M,N exec
-  class O,P data
-  class Q external
+  class C,D,E,F,G,H runtime
+  class I,J,K,L harness
+  class M,N,O,P exec
+  class Q,R data
+  class S external
 ```
 
-## 执行流程
+| 组件 | 职责 |
+|---|---|
+| `WorkflowOrchestrator` | 编排 Stage、Agent、依赖、模型、限制和路由 |
+| `DependencyResolver` | 解析 Spec 文档、Skill、知识库、Git facts 和文件事实 |
+| `ContextBuilder` | 基于依赖构建上下文和约束包 |
+| `ModelRouter` | 解析模型档位、预算、重试策略和运行覆盖 |
+| `AgentExecutor` | 调用节点 Agent 并解析结构化输出 |
+| `HarnessRunner` | 执行检测限制、证据采集和门禁 |
+| `CheckRegistry` | 运行本地检查、命令检查和模型审核检查 |
+| `EvidenceStore` | 保存日志、diff、审核发现、文件引用和证据索引 |
+| `GateEngine` | 生成门禁决策和下一步路由 |
+| `LocalExecutor` | 执行文件、搜索、Git 和命令能力 |
 
-```mermaid
----
-config:
-  theme: base
-  themeVariables:
-    fontFamily: "Inter, ui-sans-serif, system-ui"
-    primaryTextColor: "#172033"
-    actorBkg: "#dbeafe"
-    actorBorder: "#2563eb"
-    actorTextColor: "#172033"
-    activationBkgColor: "#dcfce7"
-    activationBorderColor: "#16a34a"
-    signalColor: "#475569"
-    signalTextColor: "#172033"
-    noteBkgColor: "#fef3c7"
-    noteTextColor: "#172033"
----
-sequenceDiagram
-  autonumber
-  participant User
-  participant VSCode as VS Code
-  participant Runtime as Agent 运行时
-  participant Executor as 本地执行器
-  participant Model as OpenAI API
+## 默认 Pipeline
 
-  User->>VSCode: 运行任务
-  VSCode->>Runtime: 启动运行
-  Runtime->>Executor: 读取文档、Git diff、文件
-  Executor-->>Runtime: 工作区事实
-  Runtime->>Runtime: 上下文重置
-  Runtime->>Model: 调用 Agent
-  Model-->>Runtime: 节点输出
-  Runtime->>Runtime: 自动门禁
-  Runtime->>Executor: 写产物 / 改文件 / 跑测试
-  Runtime-->>VSCode: 推送事件
-```
-
-## 固定工作流
-
-```mermaid
----
-config:
-  theme: base
-  themeVariables:
-    fontFamily: "Inter, ui-sans-serif, system-ui"
-    primaryTextColor: "#172033"
-    lineColor: "#64748b"
----
-flowchart LR
-  A[task] --> B[product_design]
-  B --> C[technical_design]
-  C --> D[uiux_design]
-  D --> E[context]
-  E --> F[implementation]
-  F --> G[review]
-  G -->|通过| H[test]
-  G -->|问题| F
-  H -->|通过| I[documentation]
-  H -->|失败| F
-
-  classDef spec fill:#dbeafe,stroke:#2563eb,color:#172033
-  classDef design fill:#dcfce7,stroke:#16a34a,color:#172033
-  classDef context fill:#fef3c7,stroke:#d97706,color:#172033
-  classDef exec fill:#fce7f3,stroke:#db2777,color:#172033
-  classDef gate fill:#ede9fe,stroke:#7c3aed,color:#172033
-
-  class A spec
-  class B,C,D design
-  class E context
-  class F,I exec
-  class G,H gate
-```
-
-| 节点 | Agent | 输出 | 失败路由 |
+| Stage | Agent | 产物 | 失败路由 |
 |---|---|---|---|
-| `task` | 文档 Agent | `task-summary.md` | 当前节点重试 |
-| `product_design` | 产品 Agent | `product-design.md` | 当前节点重试 |
-| `technical_design` | 技术 Agent | `technical-design.md` | 当前节点重试 |
-| `uiux_design` | UI/UX Agent | `uiux-design.md` | 当前节点重试 |
-| `context` | 上下文 Agent | `context-pack.md/json` | 当前节点重试 |
-| `implementation` | 实现 Agent | 文件改动、实现摘要 | 当前节点重试 |
-| `review` | 审查 Agent | `review.md` | `implementation` |
-| `test` | 测试 Agent | `test-report.md` | `implementation` |
-| `documentation` | 文档 Agent | `execution-report.md` | 当前节点重试 |
+| `spec` | `spec-agent` | `spec.md` | `retry-current` |
+| `plan` | `plan-agent` | `plan.md` | `retry-current` |
+| `build` | `build-agent` | Git diff、`build-summary.md` | `retry-current` |
+| `verify` | `verify-agent` | `verify-report.md` | `rollback-to-build` |
+| `report` | `report-agent` | `execution-report.md` | `retry-current` |
+
+## 节点生命周期
+
+```text
+resolve dependencies
+build context
+select model
+run agent
+write artifacts
+run checks and limits
+collect evidence
+make gate decision
+route next stage
+```
+
+## 配置 Schema
+
+`.sdd/config.yaml`：
+
+```yaml
+version: 1
+
+workflow:
+  type: sdd-agent-harness
+  stages: [spec, plan, build, verify, report]
+
+model:
+  provider: openai
+  defaultProfile: balanced
+  profiles:
+    lowCost:
+      name: gpt-5.4-mini
+      temperature: 0.2
+      maxInputTokens: 64000
+      maxOutputTokens: 4000
+      maxCostUsd: 0.05
+    balanced:
+      name: gpt-5.4
+      temperature: 0.2
+      maxInputTokens: 128000
+      maxOutputTokens: 8000
+      maxCostUsd: 0.25
+    code:
+      name: gpt-5.4-codex
+      temperature: 0.1
+      maxInputTokens: 192000
+      maxOutputTokens: 12000
+      maxCostUsd: 0.50
+    review:
+      name: gpt-5.4
+      temperature: 0
+      maxInputTokens: 128000
+      maxOutputTokens: 8000
+      maxCostUsd: 0.20
+
+nodes:
+  build:
+    agent: build-agent
+    model: code
+    dependencies:
+      include: [task, spec, plan, skills, knowledge-base, git-diff]
+    context:
+      maxTokens: 120000
+    harness:
+      checks: [schema, skill, fact, diff-scope]
+      commands:
+        - npm run lint
+      limits:
+        maxChangedFiles: 8
+        maxRetries: 2
+        requirePlanScope: true
+    gate:
+      onFailure: retry-current
+
+  verify:
+    agent: verify-agent
+    model: review
+    dependencies:
+      include: [spec, plan, build-summary, git-diff, test-output]
+    context:
+      maxTokens: 128000
+    harness:
+      checks: [schema, requirements, security, maintainability, command, test]
+      commands:
+        - npm test -- --runInBand
+      limits:
+        requireAllRequiredChecks: true
+        blockOnSecurityFinding: true
+    gate:
+      onFailure: rollback-to-build
+```
+
+## 检测类型
+
+| 类型 | 示例 |
+|---|---|
+| Deterministic | `schema`、`document`、`skill`、`fact`、`diff-scope`、`traceability` |
+| Command | `npm run lint`、`npm test`、`go test ./...` |
+| Model Review | `requirements`、`security`、`maintainability`、`failure-analysis` |
+| Policy Limit | `budget`、`permission`、`file-limit`、`command-limit` |
+
+## 门禁结果
+
+```json
+{
+  "stageId": "verify",
+  "decision": "rollback-to-build",
+  "reason": "required test check failed",
+  "failedChecks": ["test"],
+  "evidence": ["logs/verify-test.log"],
+  "nextStage": "build"
+}
+```
 
 ## 数据目录
 
@@ -153,152 +195,60 @@ flowchart LR
   config.yaml
   tasks/<task-id>/
     task.md
-    task-summary.md
-    product-design.md
-    technical-design.md
-    uiux-design.md
-    context-pack.md
-    context-pack.json
-    implementation-summary.md
-    review.md
-    test-report.md
+    spec.md
+    plan.md
+    build-summary.md
+    verify-report.md
     execution-report.md
-  runs/latest/
+  runs/<run-id>/
     run.json
     events.jsonl
-    constraints/<node-id>.json
-    gates/<node-id>.json
-
-.skills/<skill-name>/SKILL.md
+    dependencies/<stage-id>.json
+    constraints/<stage-id>.json
+    harnesses/<stage-id>.json
+    gates/<stage-id>.json
+    logs/
+    evidence/
 ```
 
-## 配置
+## 事件模型
 
-`.sdd/config.yaml`：
-
-```yaml
-version: 1
-model:
-  provider: openai
-  default: gpt-5.4
-workflow:
-  type: fixed-sdd
-nodes:
-  implementation:
-    maxRetries: 2
-    fileWriteMode: auto
-    commandMode: ask
-    skills:
-      - react-ui
-    rag:
-      - project-docs
-    gates:
-      - schema
-      - document
-      - skill
-      - fact
+```json
+{"type":"run.started","runId":"RUN-001","taskId":"TASK-001"}
+{"type":"stage.started","stageId":"build"}
+{"type":"dependencies.resolved","stageId":"build","sources":["task","spec","plan","skills","knowledge-base","git-diff"]}
+{"type":"model.selected","stageId":"build","profile":"code","model":"gpt-5.4-codex"}
+{"type":"check.finished","stageId":"verify","checkId":"test","status":"failed"}
+{"type":"gate.decided","stageId":"verify","decision":"rollback-to-build"}
 ```
 
-## 运行时核心
+## 本地执行权限
 
-| 组件 | 职责 |
-|---|---|
-| `WorkflowRunner` | 执行固定工作流、处理重试和回退 |
-| `AgentRegistry` | 注册并调用各节点 Agent |
-| `GroundingEngine` | 生成 `constraint-pack.json` |
-| `GateEngine` | 生成 `gate-result.json` 并决定路由 |
-| `RagService` | 索引和检索项目文档 |
-| `SkillResolver` | 读取 `.skills/*/SKILL.md` |
-| `ArtifactWriter` | 写入文档、日志和运行产物 |
-| `CheckpointStore` | 保存运行状态和恢复点 |
-
-## 上下文重置
-
-每个节点执行前读取：
-
-- `task.md` 和节点绑定文档
-- `.skills/*/SKILL.md`
-- RAG 检索片段
-- Git status、Git diff、变更文件
-- 测试输出和历史运行产物
-
-输出：
-
-```text
-.sdd/runs/latest/constraints/<node-id>.json
-```
-
-## 自动门禁
-
-每个节点执行后检查：
-
-- 输出格式
-- 文档约束
-- Skill 检查清单
-- Git diff 和文件事实
-- 测试结果
-
-输出：
-
-```text
-.sdd/runs/latest/gates/<node-id>.json
-```
-
-## 本地执行器
-
-本地执行器提供本机能力：
-
-- 读取文件
-- 写入文件
-- 搜索项目
-- 获取 Git status 和 diff
-- 执行命令
-- 写入运行产物
-- 控制高风险操作权限
-
-默认权限：
-
-| 操作 | 策略 |
+| 操作 | 默认策略 |
 |---|---|
 | 读取工作区文件 | 自动 |
 | 写入 `.sdd` 产物 | 自动 |
 | 修改源码文件 | 按节点配置 |
-| 执行测试命令 | 询问 |
-| 安装依赖、删除文件、Git 历史操作 | 强制确认 |
-
-## VS Code 插件
-
-主要命令：
-
-- `sdd.createTask`
-- `sdd.openConsole`
-- `sdd.runTask`
-- `sdd.pauseRun`
-- `sdd.resumeRun`
-- `sdd.stopRun`
-- `sdd.reindexRag`
-
-SDD 运行控制台展示：
-
-- 节点状态
-- 当前节点配置
-- 绑定文档
-- 日志和工具调用
-- Git diff
-- 测试输出
-- 门禁结果
-- 最终报告
+| 执行 lint、typecheck、test | 按节点配置 |
+| 安装依赖、删除文件、Git 历史操作 | 用户确认 |
 
 ## MVP 实施顺序
 
-1. VS Code 插件 + SDD 运行控制台
-2. `.sdd` 目录和任务模板
-3. 工作流运行器
-4. 本地执行器文件、Git、命令能力
-5. Skill 解析器
-6. RAG 服务
-7. 上下文引擎
-8. 门禁引擎
-9. 九个 Agent 节点
-10. 审查/测试回退到实现节点
-11. `execution-report.md` 和 SDD 运行控制台展示
+1. VS Code Extension + Run Console
+2. `.sdd` 目录、任务模板和运行目录
+3. `WorkflowOrchestrator`
+4. `DependencyResolver`
+5. `ContextBuilder`
+6. `ModelRouter`
+7. `LocalExecutor`
+8. `HarnessRunner` + `CheckRegistry`
+9. `EvidenceStore` + `GateEngine`
+10. 5 个默认 Agent
+11. Verify 到 Build 的修复循环
+12. `execution-report.md` 回写
+
+## 参考文档
+
+- [核心设计](harness-design.md)
+- [产品规格](product.md)
+- [架构图](architecture-diagrams.md)
