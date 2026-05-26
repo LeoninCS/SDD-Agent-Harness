@@ -12,8 +12,8 @@ config:
     lineColor: "#64748b"
 ---
 flowchart LR
-  A[VS Code Extension] --> B[Run Console]
-  A --> C[Workflow Runtime]
+  A[VS Code Extension] --> B[运行控制台]
+  A --> C[工作流运行时]
   C --> D[WorkflowOrchestrator]
   C --> E[DependencyResolver]
   C --> F[ModelRouter]
@@ -23,12 +23,12 @@ flowchart LR
   H --> J[EvidenceStore]
   H --> K[GateEngine]
   C --> L[LocalExecutor]
-  L --> M[Workspace]
+  L --> M[工作区]
   L --> N[Git]
-  L --> O[Terminal]
-  C --> P[.sdd Artifacts]
-  C --> Q[Knowledge Base]
-  F --> R[Model API]
+  L --> O[终端]
+  C --> P[.sdd 产物]
+  C --> Q[知识库]
+  F --> R[模型 API]
 
   classDef ide fill:#dbeafe,stroke:#2563eb,color:#172033
   classDef runtime fill:#dcfce7,stroke:#16a34a,color:#172033
@@ -57,10 +57,10 @@ config:
     lineColor: "#64748b"
 ---
 flowchart LR
-  A[Spec] --> B[Plan]
-  B --> C[Build]
-  C --> D[Verify]
-  D -->|passed| E[Report]
+  A[Spec 节点] --> B[Plan 节点]
+  B --> C[Build 节点]
+  C --> D[Verify 节点]
+  D -->|passed| E[Report 节点]
   D -->|rollback-to-build| C
 
   classDef spec fill:#dbeafe,stroke:#2563eb,color:#172033
@@ -88,18 +88,18 @@ config:
     lineColor: "#64748b"
 ---
 flowchart TD
-  A[Resolve Dependencies] --> B[Build Context]
-  B --> C[Select Model]
-  C --> D[Run Agent]
-  D --> E[Write Artifacts]
-  E --> F[Run Checks and Limits]
-  F --> G[Collect Evidence]
-  G --> H[Gate Decision]
-  H --> I{Route}
-  I -->|passed| J[Next Stage]
+  A[解析依赖] --> B[构建上下文]
+  B --> C[选择模型]
+  C --> D[运行 Agent]
+  D --> E[写入产物]
+  E --> F[运行检查和限制]
+  F --> G[采集证据]
+  G --> H[Gate 决策]
+  H --> I{路由}
+  I -->|passed| J[下一节点]
   I -->|retry-current| B
-  I -->|rollback-to-build| K[Build Stage]
-  I -->|wait-for-user| L[User Confirmation]
+  I -->|rollback-to-build| K[Build 节点]
+  I -->|wait-for-user| L[用户确认]
 
   classDef deps fill:#dbeafe,stroke:#2563eb,color:#172033
   classDef model fill:#dcfce7,stroke:#16a34a,color:#172033
@@ -126,14 +126,14 @@ config:
     lineColor: "#64748b"
 ---
 flowchart LR
-  A[Spec Documents] --> E[DependencyResolver]
-  B[Skills] --> E
-  C[Knowledge Base] --> E
-  D[Workspace Facts] --> E
+  A[Spec 文档] --> E[DependencyResolver]
+  B[Skill] --> E
+  C[知识库] --> E
+  D[工作区事实] --> E
   E --> F[ContextBuilder]
   F --> G[ContextPack]
   G --> H[AgentExecutor]
-  H --> I[Artifacts]
+  H --> I[产物]
 
   classDef source fill:#dbeafe,stroke:#2563eb,color:#172033
   classDef runtime fill:#dcfce7,stroke:#16a34a,color:#172033
@@ -156,19 +156,19 @@ config:
     lineColor: "#64748b"
 ---
 flowchart LR
-  A[Artifacts] --> B[CheckRegistry]
-  C[Workspace Facts] --> B
-  D[Commands] --> B
-  E[Policy Limits] --> B
-  B --> F[Check Results]
+  A[产物] --> B[CheckRegistry]
+  C[工作区事实] --> B
+  D[命令] --> B
+  E[策略限制] --> B
+  B --> F[检查结果]
   F --> G[EvidenceStore]
   F --> H[GateEngine]
   G --> H
-  H --> I{Decision}
-  I -->|passed| J[Next Stage]
-  I -->|retry-current| K[Retry Stage]
-  I -->|rollback-to-build| L[Build Stage]
-  I -->|wait-for-user| M[User Confirmation]
+  H --> I{决策}
+  I -->|passed| J[下一节点]
+  I -->|retry-current| K[重试当前节点]
+  I -->|rollback-to-build| L[Build 节点]
+  I -->|wait-for-user| M[用户确认]
 
   classDef input fill:#dbeafe,stroke:#2563eb,color:#172033
   classDef check fill:#e0f2fe,stroke:#0284c7,color:#172033
