@@ -17,13 +17,15 @@ Spec -> Plan -> Build -> Verify -> Report
                  |--------|
 ```
 
-| Stage | Agent | 核心依赖 | 产物 |
-|---|---|---|---|
-| `spec` | `spec-agent` | `task.md`、产品 Skill、需求知识库 | `spec.md` |
-| `plan` | `plan-agent` | `spec.md`、技术 Skill、架构知识库 | `plan.md` |
-| `build` | `build-agent` | `spec.md`、`plan.md`、代码 Skill、Git diff | Git diff、`build-summary.md` |
-| `verify` | `verify-agent` | `spec.md`、`plan.md`、测试 Skill、测试日志 | `verify-report.md` |
-| `report` | `report-agent` | Spec 产物、Harness 结果、Gate 结果 | `execution-report.md` |
+默认流程包含五个节点，每个节点都有固定 Agent、职责、上下文依赖、产物和 Harness 检查。
+
+| 节点 | Agent | 做什么 | 核心依赖 | Harness 检查 | 产物 |
+|---|---|---|---|---|---|
+| `spec` | `spec-agent` | 读取任务输入，生成需求规格、约束和验收标准。 | `task.md`、产品 Skill、需求知识库 | `schema`、`document`、`skill`、`fact`、`traceability` | `spec.md` |
+| `plan` | `plan-agent` | 基于规格生成技术方案、文件范围、执行步骤和测试策略。 | `spec.md`、技术 Skill、架构知识库 | `schema`、`document`、`skill`、`fact`、`traceability` | `plan.md` |
+| `build` | `build-agent` | 按方案修改代码或生成补丁，并记录实现摘要。 | `spec.md`、`plan.md`、代码 Skill、Git diff | `schema`、`skill`、`fact`、`diff-scope`、`command`、`file-limit` | Git diff、`build-summary.md` |
+| `verify` | `verify-agent` | 执行测试、审查实现、归因失败，并给出质量结论。 | `spec.md`、`plan.md`、测试 Skill、测试日志 | `schema`、`requirements`、`security`、`maintainability`、`command`、`test` | `verify-report.md` |
+| `report` | `report-agent` | 汇总 Spec、Plan、Build、Verify 和 Gate 结果，生成执行报告。 | Spec 产物、Harness 结果、Gate 结果 | `schema`、`document`、`traceability`、`fact` | `execution-report.md` |
 
 ## 节点配置示例
 
