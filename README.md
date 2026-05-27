@@ -2,6 +2,37 @@
 
 SDD-Agent-Harness 是一个基于 Spec 文档、Skill 和知识库的多 Agent 工作流编排引擎。它为每个节点配置独立 Agent、依赖源、模型和检测限制，让 AI 开发过程可观察、可验证、可回退。
 
+## 技术方案
+
+```text
+apps/runtime-py   Python runtime + LangGraph 编排
+apps/executor-go  Go executor，负责文件、Git、命令和测试执行
+apps/extension    TypeScript VS Code 插件壳
+apps/webview      TypeScript Webview UI
+```
+
+Python runtime 负责读取 `.sdd/config.yaml`、管理 Agent graph、维护运行状态和 Gate 路由。Go executor 负责稳定执行本地能力，并把结果返回给 runtime。VS Code 插件负责命令入口、运行台和日志展示。
+
+## 本地运行
+
+安装 Python runtime 依赖：
+
+```bash
+npm run runtime:deps
+```
+
+运行 runtime：
+
+```bash
+npm run runtime -- run --task TASK-001
+```
+
+检查 Go executor：
+
+```bash
+npm run executor -- status
+```
+
 ## 核心机制
 
 - 多 Agent 编排：节点按 Pipeline 执行，每个节点绑定专属 Agent 和路由规则。

@@ -1,0 +1,33 @@
+version: 1
+
+workflow:
+  type: sdd-agent-harness
+  stages: [spec, plan, build, verify, report]
+
+model:
+  provider: openai
+  defaultProfile: balanced
+  profiles:
+    balanced:
+      name: gpt-5
+      temperature: 0.2
+      maxInputTokens: 128000
+      maxOutputTokens: 8000
+      maxCostUsd: 0.25
+
+nodes:
+  spec:
+    agent: spec-agent
+    model: balanced
+  plan:
+    agent: plan-agent
+    model: balanced
+  build:
+    agent: build-agent
+    model: balanced
+  verify:
+    agent: verify-agent
+    model: balanced
+  report:
+    agent: report-agent
+    model: balanced

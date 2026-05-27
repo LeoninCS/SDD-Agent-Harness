@@ -2,9 +2,18 @@
 
 ## 技术定位
 
-SDD-Agent-Harness 是 VS Code 本地多 Agent 工作流编排运行时。
+SDD-Agent-Harness 是 VS Code 本地多 Agent 工作流编排工具。核心运行时使用 Python + LangGraph，本地执行层使用 Go，VS Code 插件和 Webview 使用 TypeScript。
 
 系统读取 Spec 文档、节点配置、Skill、知识库和工作区事实，按 Pipeline 编排多个 Agent。每个节点经过依赖解析、上下文构建、模型选择、Agent 执行、检测限制、证据采集、门禁决策和路由处理。
+
+## 代码分层
+
+```text
+apps/runtime-py   Python runtime，负责 LangGraph 编排、Agent 调用、状态和 Gate
+apps/executor-go  Go executor，负责文件、Git、命令、diff 和测试执行
+apps/extension    TypeScript VS Code 插件壳
+apps/webview      TypeScript Webview UI
+```
 
 ## 架构
 

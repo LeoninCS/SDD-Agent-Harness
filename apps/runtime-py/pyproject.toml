@@ -1,0 +1,19 @@
+[project]
+name = "sdd-runtime"
+version = "0.1.0"
+description = "Python runtime for SDD-Agent-Harness"
+requires-python = ">=3.9"
+dependencies = [
+  "langgraph>=0.2.0",
+  "langchain-core>=0.3.0",
+  "langchain-openai>=0.2.0",
+  "pydantic>=2.0.0",
+  "pyyaml>=6.0.0",
+]
+
+[project.scripts]
+sdd = "sdd_runtime.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sdd_runtime*"]

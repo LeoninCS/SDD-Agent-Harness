@@ -1,0 +1,28 @@
+{
+  "name": "sdd-agent-harness",
+  "version": "1.0.0",
+  "description": "SDD-Agent-Harness 是一个基于 Spec 文档、Skill 和知识库的多 Agent 工作流编排引擎。它为每个节点配置独立 Agent、依赖源、模型和检测限制，让 AI 开发过程可观察、可验证、可回退。",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "runtime:deps": "python3 -m pip install --user -r apps/runtime-py/requirements.txt",
+    "runtime": "PYTHONPATH=apps/runtime-py python3 -m sdd_runtime.cli",
+    "runtime:check": "PYTHONPATH=apps/runtime-py python3 -m py_compile apps/runtime-py/sdd_runtime/*.py apps/runtime-py/sdd_runtime/graph/*.py",
+    "executor": "cd apps/executor-go && go run ./cmd/sdd-executor",
+    "executor:check": "cd apps/executor-go && go test ./..."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LeoninCS/SDD-Agent-WorkflowEngine.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/LeoninCS/SDD-Agent-WorkflowEngine/issues"
+  },
+  "homepage": "https://github.com/LeoninCS/SDD-Agent-WorkflowEngine#readme",
+  "devDependencies": {},
+  "dependencies": {}
+}
