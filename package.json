@@ -1,9 +1,9 @@
 {
   "name": "sdd-agent-harness",
   "version": "1.0.0",
-  "description": "SDD-Agent-Harness 是一个基于 Spec 文档、Skill 和知识库的多 Agent 工作流编排引擎。它为每个节点配置独立 Agent、依赖源、模型和检测限制，让 AI 开发过程可观察、可验证、可回退。",
+  "description": "SDD-Agent-Harness 是一个 Codex-like 本地 AI 开发 App，使用固定工作流、SDD 文档和 Harness 证据约束 AI 编程任务。",
   "directories": {
-    "doc": "docs"
+    "doc": "specs"
   },
   "scripts": {
     "runtime:deps": "python3 -m pip install --user -r apps/runtime-py/requirements.txt",
